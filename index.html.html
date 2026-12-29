@@ -1,0 +1,1336 @@
+<!DOCTYPE html>
+<html lang="el">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Black &amp; Gold Royal Slot</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --gold-bright: #ffe680;
+      --gold-mid: #f5b700;
+      --gold-dark: #8a5a00;
+      --cyan-neon: #22d3ee;
+      --blue-glow: #0284c7;
+      --bg-deep: #030712;
+      --panel-dark: #071022;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: 'Inter', sans-serif;
+      background: radial-gradient(circle at 50% 45%, #0c1d3d 0%, #050b18 55%, #02050c 100%);
+      color: #f8fafc;
+      min-height: 100vh;
+      overflow-x: hidden;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Ambient bokeh canvas */
+    #bokeh-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* Confetti / Coin burst canvas */
+    #fx-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 40;
+    }
+
+    .font-casino {
+      font-family: 'Cinzel', serif;
+    }
+
+    /* Progressive Jackpot Banner */
+    .jackpot-banner {
+      position: relative;
+      z-index: 10;
+      background: linear-gradient(180deg, rgba(15, 23, 42, 0.95) 0%, rgba(2, 6, 23, 0.98) 100%);
+      border: 2px solid #f5b700;
+      box-shadow:
+        0 0 18px rgba(245, 183, 0, 0.45),
+        inset 0 0 16px rgba(34, 211, 238, 0.25);
+      border-radius: 9999px;
+      padding: 0.4rem 1.8rem;
+      margin-bottom: 1rem;
+      text-align: center;
+    }
+
+    .jackpot-label {
+      font-size: 0.65rem;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      color: #7dd3fc;
+      font-weight: 700;
+    }
+
+    .jackpot-value {
+      font-family: 'Cinzel', serif;
+      font-weight: 900;
+      font-size: clamp(1.35rem, 3.5vw, 2.2rem);
+      background: linear-gradient(180deg, #fff7c2 0%, #fbbf24 45%, #b45309 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      filter: drop-shadow(0 0 10px rgba(251, 191, 36, 0.65));
+      line-height: 1.1;
+    }
+
+    /* Outer Slot Cabinet Frame matching reference image */
+    .cabinet-outer {
+      position: relative;
+      z-index: 10;
+      width: 96vw;
+      max-width: 980px;
+      border-radius: 26px;
+      padding: 10px;
+      background: linear-gradient(135deg, #fde047 0%, #b45309 20%, #0ea5e9 45%, #020617 55%, #f59e0b 80%, #38bdf8 100%);
+      box-shadow:
+        0 0 35px rgba(245, 183, 0, 0.35),
+        0 0 60px rgba(14, 165, 233, 0.28),
+        0 25px 50px -12px rgba(0, 0, 0, 0.85);
+    }
+
+    .cabinet-inner {
+      background: linear-gradient(180deg, #040b18 0%, #071329 50%, #030914 100%);
+      border-radius: 18px;
+      border: 2px solid rgba(56, 189, 248, 0.55);
+      padding: 14px 14px 20px 14px;
+      position: relative;
+      box-shadow: inset 0 0 30px rgba(0, 0, 0, 0.9);
+    }
+
+    /* Reels Viewport */
+    .reels-frame {
+      position: relative;
+      border-radius: 14px;
+      border: 2px solid rgba(251, 191, 36, 0.65);
+      background: linear-gradient(180deg, #020817 0%, #0b1e3d 50%, #020817 100%);
+      box-shadow:
+        inset 0 0 28px rgba(0, 0, 0, 0.95),
+        0 0 18px rgba(245, 183, 0, 0.2);
+      overflow: hidden;
+    }
+
+    .reels-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      position: relative;
+      height: clamp(230px, 40vh, 380px);
+    }
+
+    .reel-col {
+      position: relative;
+      overflow: hidden;
+      height: 100%;
+    }
+
+    /* Vertical glowing golden reel dividers */
+    .reel-col:not(:last-child)::after {
+      content: "";
+      position: absolute;
+      top: 0;
+      right: 0;
+      width: 3px;
+      height: 100%;
+      background: linear-gradient(180deg, rgba(251, 191, 36, 0.1) 0%, #fde047 25%, #f59e0b 50%, #fde047 75%, rgba(251, 191, 36, 0.1) 100%);
+      box-shadow: 0 0 10px rgba(251, 191, 36, 0.85), 0 0 20px rgba(245, 158, 11, 0.45);
+      z-index: 5;
+      pointer-events: none;
+    }
+
+    .reel-strip {
+      display: flex;
+      flex-direction: column;
+      will-change: transform;
+    }
+
+    .symbol-cell {
+      height: calc(clamp(230px, 40vh, 380px) / 3);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 6px;
+      position: relative;
+      transition: transform 0.2s ease, filter 0.2s ease;
+    }
+
+    .symbol-cell.win-highlight::before {
+      content: "";
+      position: absolute;
+      inset: 6px;
+      border-radius: 12px;
+      border: 2px solid #fde047;
+      background: radial-gradient(circle, rgba(251, 191, 36, 0.28) 0%, rgba(14, 165, 233, 0.12) 100%);
+      box-shadow: 0 0 18px rgba(251, 191, 36, 0.8), inset 0 0 12px rgba(251, 191, 36, 0.4);
+      animation: winPulse 0.65s ease-in-out infinite alternate;
+      z-index: 1;
+    }
+
+    .symbol-cell.win-highlight .symbol-art {
+      transform: scale(1.12);
+      filter: drop-shadow(0 0 14px rgba(253, 224, 71, 0.95));
+      z-index: 2;
+    }
+
+    @keyframes winPulse {
+      from { opacity: 0.65; transform: scale(0.97); }
+      to { opacity: 1; transform: scale(1.03); }
+    }
+
+    .symbol-art {
+      width: 82%;
+      height: 82%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      z-index: 2;
+    }
+
+    .symbol-art svg {
+      width: 100%;
+      height: 100%;
+      filter: drop-shadow(0 6px 8px rgba(0, 0, 0, 0.65));
+    }
+
+    /* Top/Bottom reel shadow vignette */
+    .reels-frame::before,
+    .reels-frame::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      right: 0;
+      height: 22px;
+      z-index: 6;
+      pointer-events: none;
+    }
+    .reels-frame::before {
+      top: 0;
+      background: linear-gradient(180deg, rgba(2, 6, 23, 0.85) 0%, transparent 100%);
+    }
+    .reels-frame::after {
+      bottom: 0;
+      background: linear-gradient(0deg, rgba(2, 6, 23, 0.85) 0%, transparent 100%);
+    }
+
+    /* Payline SVG overlay */
+    #paylines-svg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 8;
+    }
+
+    /* Floating win popup inside reels */
+    #win-popup {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%) scale(0.6);
+      z-index: 15;
+      pointer-events: none;
+      opacity: 0;
+      transition: all 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+      text-align: center;
+    }
+
+    #win-popup.show {
+      opacity: 1;
+      transform: translate(-50%, -50%) scale(1);
+    }
+
+    .win-popup-text {
+      font-family: 'Cinzel', serif;
+      font-weight: 900;
+      font-size: clamp(1.8rem, 5vw, 3.6rem);
+      background: linear-gradient(180deg, #ffffff 0%, #fde047 35%, #f59e0b 75%, #92400e 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      filter: drop-shadow(0 0 18px rgba(251, 191, 36, 0.95)) drop-shadow(0 4px 6px rgba(0, 0, 0, 0.9));
+      white-space: nowrap;
+    }
+
+    /* Bottom Control Bar */
+    .control-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: 16px;
+      padding: 0 6px;
+      position: relative;
+      z-index: 20;
+    }
+
+    .btn-metallic {
+      background: linear-gradient(180deg, #172f54 0%, #0a1830 100%);
+      border: 2px solid #38bdf8;
+      box-shadow:
+        0 0 12px rgba(56, 189, 248, 0.45),
+        inset 0 2px 4px rgba(255, 255, 255, 0.2),
+        0 4px 8px rgba(0, 0, 0, 0.7);
+      color: #f8fafc;
+      transition: all 0.15s ease;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .btn-metallic:hover:not(:disabled) {
+      filter: brightness(1.2);
+      box-shadow: 0 0 18px rgba(56, 189, 248, 0.75), inset 0 2px 4px rgba(255, 255, 255, 0.35);
+    }
+
+    .btn-metallic:active:not(:disabled) {
+      transform: scale(0.94);
+    }
+
+    .btn-metallic.active-toggle {
+      border-color: #fde047;
+      box-shadow: 0 0 18px rgba(253, 224, 71, 0.75), inset 0 0 10px rgba(251, 191, 36, 0.4);
+      color: #fde047;
+    }
+
+    .btn-icon {
+      width: 48px;
+      height: 48px;
+      border-radius: 12px;
+      flex-shrink: 0;
+    }
+
+    .btn-round-sm {
+      width: 54px;
+      height: 54px;
+      border-radius: 9999px;
+      flex-shrink: 0;
+    }
+
+    .btn-pill {
+      height: 46px;
+      padding: 0 16px;
+      border-radius: 9999px;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      font-size: 0.9rem;
+    }
+
+    .balance-box {
+      background: linear-gradient(180deg, #060d1c 0%, #0d1d36 100%);
+      border: 2px solid #38bdf8;
+      box-shadow:
+        0 0 14px rgba(56, 189, 248, 0.4),
+        inset 0 0 12px rgba(0, 0, 0, 0.85);
+      border-radius: 9999px;
+      padding: 6px 18px;
+      min-width: 130px;
+      text-align: center;
+    }
+
+    .balance-val {
+      font-size: clamp(1rem, 2.5vw, 1.3rem);
+      font-weight: 800;
+      color: #ffffff;
+      letter-spacing: 0.04em;
+    }
+
+    /* Central Protruding Golden SPIN Button */
+    .spin-wrapper {
+      position: relative;
+      margin: -22px 4px -26px 4px;
+      z-index: 25;
+      flex-shrink: 0;
+    }
+
+    .btn-spin {
+      width: clamp(82px, 13vw, 108px);
+      height: clamp(82px, 13vw, 108px);
+      border-radius: 9999px;
+      border: 4px solid #fff3b0;
+      background: radial-gradient(circle at 35% 25%, #fff5a8 0%, #f5b700 40%, #b45309 85%, #78350f 100%);
+      box-shadow:
+        0 0 0 4px #0284c7,
+        0 0 26px rgba(251, 191, 36, 0.8),
+        0 0 45px rgba(56, 189, 248, 0.5),
+        inset 0 -6px 12px rgba(120, 53, 15, 0.85),
+        inset 0 4px 10px rgba(255, 255, 255, 0.65);
+      color: #1f1100;
+      font-family: 'Inter', sans-serif;
+      font-weight: 900;
+      font-size: clamp(1.1rem, 2.4vw, 1.45rem);
+      letter-spacing: 0.08em;
+      cursor: pointer;
+      transition: transform 0.12s ease, box-shadow 0.2s ease, filter 0.2s ease;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-shadow: 0 1px 0 rgba(255, 255, 255, 0.65);
+    }
+
+    .btn-spin:hover:not(:disabled) {
+      filter: brightness(1.1);
+      transform: scale(1.04);
+      box-shadow:
+        0 0 0 4px #38bdf8,
+        0 0 34px rgba(251, 191, 36, 1),
+        0 0 55px rgba(56, 189, 248, 0.7),
+        inset 0 -6px 12px rgba(120, 53, 15, 0.85),
+        inset 0 4px 10px rgba(255, 255, 255, 0.8);
+    }
+
+    .btn-spin:active:not(:disabled) {
+      transform: scale(0.95);
+    }
+
+    .btn-spin:disabled {
+      filter: saturate(0.6) brightness(0.85);
+      cursor: not-allowed;
+    }
+
+    /* Info Strip below cabinet */
+    .info-strip {
+      position: relative;
+      z-index: 10;
+      margin-top: 26px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      font-size: 0.82rem;
+      color: #bae6fd;
+    }
+
+    .info-chip {
+      background: rgba(7, 16, 34, 0.78);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      border-radius: 9999px;
+      padding: 4px 14px;
+      backdrop-filter: blur(4px);
+    }
+
+    /* Modal Backdrop */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.82);
+      backdrop-filter: blur(6px);
+      z-index: 50;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 560px;
+      max-height: 85vh;
+      overflow-y: auto;
+      background: linear-gradient(180deg, #0b162c 0%, #050b16 100%);
+      border: 2px solid #f5b700;
+      box-shadow: 0 0 30px rgba(245, 183, 0, 0.35), 0 0 40px rgba(14, 165, 233, 0.25);
+      border-radius: 18px;
+      padding: 20px;
+    }
+
+    @media (max-width: 640px) {
+      .control-bar {
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 10px;
+      }
+      .spin-wrapper {
+        order: -1;
+        width: 100%;
+        display: flex;
+        justify-content: center;
+        margin: -6px 0 8px 0;
+      }
+      .balance-box {
+        min-width: 110px;
+        padding: 4px 12px;
+      }
+      .btn-icon { width: 42px; height: 42px; }
+      .btn-round-sm { width: 46px; height: 46px; }
+      .btn-pill { height: 42px; padding: 0 12px; font-size: 0.8rem; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Ambient Bokeh Light Particles -->
+  <canvas id="bokeh-canvas"></canvas>
+  <!-- Confetti & Coin Burst Canvas -->
+  <canvas id="fx-canvas"></canvas>
+
+  <!-- Progressive Virtual Jackpot Banner -->
+  <div class="jackpot-banner">
+    <div class="jackpot-label">★ ΠΡΟΟΔΕΥΤΙΚΟ JACKPOT ★</div>
+    <div class="jackpot-value" id="jackpot-display">25,450.00</div>
+  </div>
+
+  <!-- Main Slot Machine Cabinet -->
+  <div class="cabinet-outer">
+    <div class="cabinet-inner">
+
+      <!-- 5x3 Reels Viewport -->
+      <div class="reels-frame">
+        <div class="reels-grid" id="reels-grid">
+          <div class="reel-col" data-reel="0"><div class="reel-strip"></div></div>
+          <div class="reel-col" data-reel="1"><div class="reel-strip"></div></div>
+          <div class="reel-col" data-reel="2"><div class="reel-strip"></div></div>
+          <div class="reel-col" data-reel="3"><div class="reel-strip"></div></div>
+          <div class="reel-col" data-reel="4"><div class="reel-strip"></div></div>
+        </div>
+
+        <!-- SVG Payline Overlay -->
+        <svg id="paylines-svg" viewBox="0 0 1000 600" preserveAspectRatio="none"></svg>
+
+        <!-- Floating Win Amount Popup -->
+        <div id="win-popup">
+          <div class="text-sm font-bold tracking-widest text-cyan-300 uppercase mb-1" id="win-popup-label">ΝΙΚΗ!</div>
+          <div class="win-popup-text" id="win-popup-amount">+0.00</div>
+        </div>
+      </div>
+
+      <!-- Bottom Control Bar matching reference image -->
+      <div class="control-bar">
+        <!-- (1) Home / History Icon Button -->
+        <button class="btn-metallic btn-icon" id="btn-history" title="Ιστορικό Κερδών &amp; Πονταρισμάτων">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fbbf24" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 10.5L12 3l9 7.5"></path>
+            <path d="M5 9.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5"></path>
+            <path d="M9 21v-6h6v6"></path>
+          </svg>
+        </button>
+
+        <!-- (2) Balance Display Box -->
+        <div class="balance-box" title="Υπόλοιπο Εικονικών Χρημάτων">
+          <div class="text-[10px] text-cyan-300 uppercase tracking-widest font-semibold leading-none mb-0.5">ΥΠΟΛΟΙΠΟ</div>
+          <div class="balance-val" id="balance-display">1,325.00</div>
+        </div>
+
+        <!-- (3) Circular Blue BET Button -->
+        <button class="btn-metallic btn-round-sm flex-col leading-tight" id="btn-bet" title="Αλλαγή Πονταρίσματος">
+          <span class="text-[11px] font-extrabold text-cyan-200 tracking-wider">BET</span>
+          <span class="text-[12px] font-bold text-amber-300" id="bet-display">5.00</span>
+        </button>
+
+        <!-- (4) Large Protruding Central Golden SPIN Button -->
+        <div class="spin-wrapper">
+          <button class="btn-spin" id="btn-spin" title="Περιστροφή (Space)">SPIN</button>
+        </div>
+
+        <!-- (5) Auto Spin Circular Refresh/Arrow Button -->
+        <button class="btn-metallic btn-round-sm" id="btn-auto" title="Αυτόματη Περιστροφή (Auto Spin)">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 12a9 9 0 1 1-2.64-6.36"></path>
+            <polyline points="21 3 21 9 15 9"></polyline>
+          </svg>
+        </button>
+
+        <!-- (6) Fast-forward / Turbo Mode Button -->
+        <button class="btn-metallic btn-pill gap-1" id="btn-turbo" title="Λειτουργία Turbo">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M4 18l8.5-6L4 6v12zm9-12v12l8.5-6L13 6z"></path>
+          </svg>
+        </button>
+
+        <!-- (7) Settings / Sound Gear Icon Button -->
+        <button class="btn-metallic btn-icon" id="btn-settings" title="Ρυθμίσεις, Ήχος &amp; Πίνακας Πληρωμών">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#93c5fd" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3"></circle>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.2.6.75 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+          </svg>
+        </button>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Status & Last Win Info Strip -->
+  <div class="info-strip">
+    <div class="info-chip">Γραμμές: <strong class="text-amber-300">20 Paylines</strong></div>
+    <div class="info-chip" id="status-text">Έτοιμο για περιστροφή!</div>
+    <div class="info-chip">Τελευταία Νίκη: <strong class="text-emerald-300" id="last-win-display">0.00</strong></div>
+  </div>
+
+  <!-- History Modal -->
+  <div class="modal-backdrop" id="modal-history">
+    <div class="modal-card">
+      <div class="flex items-center justify-between border-b border-amber-500/40 pb-3 mb-4">
+        <h2 class="text-xl font-bold text-amber-300 font-casino">Ιστορικό Περιστροφών</h2>
+        <button class="text-slate-300 hover:text-white text-2xl leading-none" data-close="modal-history">&times;</button>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-sm text-left">
+          <thead class="text-xs uppercase text-cyan-300 border-b border-slate-700">
+            <tr>
+              <th class="py-2 px-2">Ώρα</th>
+              <th class="py-2 px-2">Ποντάρισμα</th>
+              <th class="py-2 px-2">Νίκη</th>
+              <th class="py-2 px-2">Λεπτομέρειες</th>
+            </tr>
+          </thead>
+          <tbody id="history-tbody" class="divide-y divide-slate-800/80">
+            <tr><td colspan="4" class="py-6 text-center text-slate-400">Δεν υπάρχουν ακόμη περιστροφές.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="mt-4 flex justify-end gap-2">
+        <button class="px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-sm font-semibold" id="btn-clear-history">Εκκαθάριση</button>
+        <button class="px-4 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-sm font-bold" data-close="modal-history">Κλείσιμο</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Settings & Paytable Modal -->
+  <div class="modal-backdrop" id="modal-settings">
+    <div class="modal-card">
+      <div class="flex items-center justify-between border-b border-amber-500/40 pb-3 mb-4">
+        <h2 class="text-xl font-bold text-amber-300 font-casino">Ρυθμίσεις &amp; Πληρωμές</h2>
+        <button class="text-slate-300 hover:text-white text-2xl leading-none" data-close="modal-settings">&times;</button>
+      </div>
+
+      <div class="space-y-4">
+        <div class="flex items-center justify-between bg-slate-900/80 border border-slate-700 rounded-xl p-3">
+          <div>
+            <div class="font-bold text-slate-100">Ηχητικά Εφέ</div>
+            <div class="text-xs text-slate-400">Ήχοι περιστροφής, νίκης &amp; Jackpot</div>
+          </div>
+          <button id="btn-toggle-sound" class="px-4 py-2 rounded-full font-bold text-sm bg-emerald-500 text-slate-950 transition">ΕΝΕΡΓΟΣ</button>
+        </div>
+
+        <div class="flex items-center justify-between bg-slate-900/80 border border-slate-700 rounded-xl p-3">
+          <div>
+            <div class="font-bold text-slate-100">Επαναφορά Υπολοίπου</div>
+            <div class="text-xs text-slate-400">Επιστροφή στα 1,325.00 εικονικά credits</div>
+          </div>
+          <button id="btn-reset-credits" class="px-4 py-2 rounded-full font-bold text-sm bg-cyan-500 hover:bg-cyan-400 text-slate-950 transition">ΕΠΑΝΑΦΟΡΑ</button>
+        </div>
+
+        <div>
+          <h3 class="text-sm font-bold uppercase tracking-wider text-cyan-300 mb-2">Πίνακας Πληρωμών (x Ποντάρισμα)</h3>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs" id="paytable-grid"></div>
+          <p class="text-[11px] text-slate-400 mt-3">
+            * Το σύμβολο <strong class="text-amber-300">WILD</strong> αντικαθιστά όλα τα σύμβολα.<br>
+            * 5x <strong class="text-amber-300">WILD</strong> σε ενεργή γραμμή κερδίζουν το <strong class="text-amber-300">ΠΡΟΟΔΕΥΤΙΚΟ JACKPOT</strong>!
+          </p>
+        </div>
+      </div>
+
+      <div class="mt-5 flex justify-end">
+        <button class="px-5 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-sm font-bold" data-close="modal-settings">Κλείσιμο</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      // ============================================================
+      // 1. AUDIO ENGINE (Web Audio API - No External Files)
+      // ============================================================
+      class CasinoAudio {
+        constructor() {
+          this.ctx = null;
+          this.enabled = true;
+        }
+        init() {
+          if (!this.ctx) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (AudioCtx) this.ctx = new AudioCtx();
+          }
+          if (this.ctx && this.ctx.state === 'suspended') {
+            this.ctx.resume();
+          }
+        }
+        playTone(freq, duration, type = 'sine', vol = 0.08, delay = 0) {
+          if (!this.enabled || !this.ctx) return;
+          const now = this.ctx.currentTime + delay;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, now);
+          gain.gain.setValueAtTime(vol, now);
+          gain.gain.exponentialRampToValueAtTime(0.0008, now + duration);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + duration);
+        }
+        spinTick() {
+          this.playTone(320 + Math.random() * 90, 0.04, 'triangle', 0.03);
+        }
+        reelStop(index) {
+          this.playTone(110 + index * 18, 0.1, 'square', 0.06);
+          this.playTone(220 + index * 30, 0.06, 'sine', 0.05);
+        }
+        buttonClick() {
+          this.playTone(580, 0.05, 'sine', 0.05);
+        }
+        smallWin() {
+          const notes = [523.25, 659.25, 783.99, 1046.5];
+          notes.forEach((f, i) => this.playTone(f, 0.22, 'triangle', 0.09, i * 0.08));
+        }
+        bigWin() {
+          const notes = [523.25, 659.25, 783.99, 1046.5, 987.77, 1046.5, 1318.5];
+          notes.forEach((f, i) => this.playTone(f, 0.3, 'sawtooth', 0.07, i * 0.09));
+        }
+        jackpotWin() {
+          for (let i = 0; i < 12; i++) {
+            const f = i % 2 === 0 ? 880 : 1174.66;
+            this.playTone(f, 0.22, 'square', 0.06, i * 0.09);
+            this.playTone(f * 0.5, 0.22, 'triangle', 0.07, i * 0.09);
+          }
+        }
+      }
+      const audio = new CasinoAudio();
+
+      // ============================================================
+      // 2. SYMBOLS (High-Gloss Inline SVG Graphics)
+      // ============================================================
+      const SYMBOLS = [
+        {
+          id: 'wild',
+          name: 'WILD',
+          weight: 5,
+          payouts: { 3: 5, 4: 20, 5: 100 }, // 5x triggers Progressive Jackpot
+          svg: `<svg viewBox="0 0 100 100">
+            <defs>
+              <linearGradient id="wildGold" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#fff8c4"/>
+                <stop offset="50%" stop-color="#f5b700"/>
+                <stop offset="100%" stop-color="#92400e"/>
+              </linearGradient>
+            </defs>
+            <polygon points="50,6 62,36 95,38 69,59 77,92 50,73 23,92 31,59 5,38 38,36" fill="url(#wildGold)" stroke="#fff" stroke-width="2.5"/>
+            <rect x="14" y="38" width="72" height="26" rx="8" fill="#09152b" stroke="#fde047" stroke-width="2.5"/>
+            <text x="50" y="57" text-anchor="middle" fill="#fde047" font-family="Inter,sans-serif" font-weight="900" font-size="18" letter-spacing="1.5">WILD</text>
+          </svg>`
+        },
+        {
+          id: 'seven',
+          name: '7',
+          weight: 8,
+          payouts: { 3: 4, 4: 15, 5: 50 },
+          svg: `<svg viewBox="0 0 100 100">
+            <defs>
+              <linearGradient id="red7" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#ff6b6b"/>
+                <stop offset="45%" stop-color="#dc2626"/>
+                <stop offset="100%" stop-color="#7f1d1d"/>
+              </linearGradient>
+            </defs>
+            <path d="M22 18 H80 L76 34 C60 52 52 70 49 86 H31 C35 66 44 47 58 32 H34 L36 39 H20 Z" fill="url(#red7)" stroke="#fde047" stroke-width="3.5" stroke-linejoin="round"/>
+            <path d="M28 22 H72" stroke="rgba(255,255,255,0.65)" stroke-width="3" stroke-linecap="round"/>
+          </svg>`
+        },
+        {
+          id: 'diamond',
+          name: 'Diamond',
+          weight: 10,
+          payouts: { 3: 3, 4: 12, 5: 35 },
+          svg: `<svg viewBox="0 0 100 100">
+            <defs>
+              <linearGradient id="dia1" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#e0f2fe"/>
+                <stop offset="40%" stop-color="#38bdf8"/>
+                <stop offset="100%" stop-color="#0369a1"/>
+              </linearGradient>
+            </defs>
+            <polygon points="28,22 72,22 90,42 50,86 10,42" fill="url(#dia1)" stroke="#e0f2fe" stroke-width="2.5" stroke-linejoin="round"/>
+            <polyline points="10,42 90,42" stroke="#e0f2fe" stroke-width="2" opacity="0.8"/>
+            <polyline points="28,22 36,42 50,86 64,42 72,22" fill="none" stroke="#e0f2fe" stroke-width="1.8" opacity="0.75"/>
+          </svg>`
+        },
+        {
+          id: 'bar',
+          name: 'BAR',
+          weight: 12,
+          payouts: { 3: 2.5, 4: 8, 5: 25 },
+          svg: `<svg viewBox="0 0 100 100">
+            <defs>
+              <linearGradient id="barBorder" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#fff5a8"/>
+                <stop offset="50%" stop-color="#f59e0b"/>
+                <stop offset="100%" stop-color="#78350f"/>
+              </linearGradient>
+            </defs>
+            <rect x="8" y="28" width="84" height="44" rx="10" fill="#050b18" stroke="url(#barBorder)" stroke-width="5"/>
+            <text x="50" y="60" text-anchor="middle" fill="url(#barBorder)" font-family="Inter,sans-serif" font-weight="900" font-size="30" letter-spacing="3">BAR</text>
+          </svg>`
+        },
+        {
+          id: 'bell',
+          name: 'Bell',
+          weight: 14,
+          payouts: { 3: 2, 4: 6, 5: 18 },
+          svg: `<svg viewBox="0 0 100 100">
+            <defs>
+              <linearGradient id="bellGrad" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0%" stop-color="#92400e"/>
+                <stop offset="35%" stop-color="#fef08a"/>
+                <stop offset="70%" stop-color="#f59e0b"/>
+                <stop offset="100%" stop-color="#78350f"/>
+              </linearGradient>
+            </defs>
+            <circle cx="50" cy="78" r="9" fill="#fde047" stroke="#78350f" stroke-width="2"/>
+            <path d="M50 14 C32 14 26 32 24 52 L14 70 H86 L76 52 C74 32 68 14 50 14 Z" fill="url(#bellGrad)" stroke="#fff7c2" stroke-width="2.5" stroke-linejoin="round"/>
+          </svg>`
+        },
+        {
+          id: 'horseshoe',
+          name: 'Horseshoe',
+          weight: 15,
+          payouts: { 3: 1.5, 4: 5, 5: 15 },
+          svg: `<svg viewBox="0 0 100 100">
+            <defs>
+              <linearGradient id="shoeGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#fef08a"/>
+                <stop offset="55%" stop-color="#eab308"/>
+                <stop offset="100%" stop-color="#854d0e"/>
+              </linearGradient>
+            </defs>
+            <path d="M24 22 V52 A26 26 0 0 0 76 52 V22 H62 V52 A12 12 0 0 1 38 52 V22 Z" fill="url(#shoeGrad)" stroke="#fff7c2" stroke-width="2.5" stroke-linejoin="round"/>
+          </svg>`
+        },
+        {
+          id: 'cherry',
+          name: 'Cherry',
+          weight: 18,
+          payouts: { 3: 1.2, 4: 4, 5: 10 },
+          svg: `<svg viewBox="0 0 100 100">
+            <path d="M35 58 C36 36 52 24 62 16 C64 34 68 44 68 58" fill="none" stroke="#4ade80" stroke-width="4.5" stroke-linecap="round"/>
+            <path d="M62 16 C74 16 80 22 76 28 C68 28 63 22 62 16 Z" fill="#22c55e"/>
+            <circle cx="33" cy="68" r="18" fill="#dc2626" stroke="#fca5a5" stroke-width="2"/>
+            <circle cx="27" cy="62" r="4.5" fill="#fff" opacity="0.65"/>
+            <circle cx="67" cy="68" r="18" fill="#b91c1c" stroke="#fca5a5" stroke-width="2"/>
+            <circle cx="61" cy="62" r="4.5" fill="#fff" opacity="0.65"/>
+          </svg>`
+        },
+        {
+          id: 'lemon',
+          name: 'Lemon',
+          weight: 18,
+          payouts: { 3: 1, 4: 3, 5: 8 },
+          svg: `<svg viewBox="0 0 100 100">
+            <defs>
+              <radialGradient id="lemGrad" cx="35%" cy="35%" r="65%">
+                <stop offset="0%" stop-color="#fef9c3"/>
+                <stop offset="55%" stop-color="#facc15"/>
+                <stop offset="100%" stop-color="#ca8a04"/>
+              </radialGradient>
+            </defs>
+            <ellipse cx="50" cy="52" rx="34" ry="26" transform="rotate(-18 50 52)" fill="url(#lemGrad)" stroke="#fef08a" stroke-width="2.5"/>
+          </svg>`
+        }
+      ];
+
+      // Build weighted symbol pool
+      const WEIGHTED_POOL = [];
+      SYMBOLS.forEach(sym => {
+        for (let i = 0; i < sym.weight; i++) WEIGHTED_POOL.push(sym);
+      });
+      const getRandomSymbol = () => WEIGHTED_POOL[Math.floor(Math.random() * WEIGHTED_POOL.length)];
+
+      // ============================================================
+      // 3. 20 PAYLINES (row indices 0=top, 1=mid, 2=bottom across 5 reels)
+      // ============================================================
+      const PAYLINES = [
+        [1, 1, 1, 1, 1], // 1
+        [0, 0, 0, 0, 0], // 2
+        [2, 2, 2, 2, 2], // 3
+        [0, 1, 2, 1, 0], // 4
+        [2, 1, 0, 1, 2], // 5
+        [0, 0, 1, 2, 2], // 6
+        [2, 2, 1, 0, 0], // 7
+        [1, 0, 0, 0, 1], // 8
+        [1, 2, 2, 2, 1], // 9
+        [0, 1, 1, 1, 0], // 10
+        [2, 1, 1, 1, 2], // 11
+        [1, 0, 1, 2, 1], // 12
+        [1, 2, 1, 0, 1], // 13
+        [0, 1, 0, 1, 0], // 14
+        [2, 1, 2, 1, 2], // 15
+        [0, 2, 0, 2, 0], // 16
+        [2, 0, 2, 0, 2], // 17
+        [1, 1, 0, 1, 1], // 18
+        [1, 1, 2, 1, 1], // 19
+        [0, 0, 2, 0, 0]  // 20
+      ];
+      const LINE_COLORS = ['#fde047', '#38bdf8', '#f472b6', '#4ade80', '#fb923c', '#c084fc'];
+
+      // ============================================================
+      // 4. GAME STATE
+      // ============================================================
+      const BET_OPTIONS = [1, 2, 5, 10, 20, 50];
+      let betIndex = 2; // 5.00 default
+      let balance = 1325.00;
+      let jackpot = 25450.00;
+      let isSpinning = false;
+      let autoSpin = false;
+      let turboMode = false;
+      let spinHistory = [];
+      let currentGrid = []; // 5 cols x 3 rows
+
+      // DOM elements
+      const elBalance = document.getElementById('balance-display');
+      const elBet = document.getElementById('bet-display');
+      const elJackpot = document.getElementById('jackpot-display');
+      const elLastWin = document.getElementById('last-win-display');
+      const elStatus = document.getElementById('status-text');
+      const elSpinBtn = document.getElementById('btn-spin');
+      const elAutoBtn = document.getElementById('btn-auto');
+      const elTurboBtn = document.getElementById('btn-turbo');
+      const elPaylinesSvg = document.getElementById('paylines-svg');
+      const elWinPopup = document.getElementById('win-popup');
+      const elWinPopupLabel = document.getElementById('win-popup-label');
+      const elWinPopupAmount = document.getElementById('win-popup-amount');
+      const reelStrips = Array.from(document.querySelectorAll('.reel-strip'));
+
+      const fmtMoney = (n) => n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+      function updateHUD() {
+        elBalance.textContent = fmtMoney(balance);
+        elBet.textContent = fmtMoney(BET_OPTIONS[betIndex]);
+        elJackpot.textContent = fmtMoney(jackpot);
+      }
+
+      // Initialize reels with default symbols
+      function initReels() {
+        currentGrid = [];
+        for (let c = 0; c < 5; c++) {
+          const col = [getRandomSymbol(), getRandomSymbol(), getRandomSymbol()];
+          currentGrid.push(col);
+          reelStrips[c].innerHTML = col.map(s => `<div class="symbol-cell"><div class="symbol-art">${s.svg}</div></div>`).join('');
+          reelStrips[c].style.transform = 'translateY(0px)';
+        }
+      }
+
+      // Populate Paytable inside Settings Modal
+      function buildPaytable() {
+        const grid = document.getElementById('paytable-grid');
+        grid.innerHTML = SYMBOLS.map(s => `
+          <div class="bg-slate-900/90 border border-slate-700 rounded-xl p-2 flex flex-col items-center text-center">
+            <div class="w-12 h-12 mb-1">${s.svg}</div>
+            <div class="font-bold text-amber-300 text-xs">${s.name}</div>
+            <div class="text-[11px] text-slate-300 leading-tight mt-0.5">
+              3x: ${s.payouts[3]}x<br>
+              4x: ${s.payouts[4]}x<br>
+              5x: ${s.id === 'wild' ? 'JACKPOT' : s.payouts[5] + 'x'}
+            </div>
+          </div>
+        `).join('');
+      }
+
+      // ============================================================
+      // 5. SPIN LOGIC & ANIMATION
+      // ============================================================
+      function clearWinEffects() {
+        elPaylinesSvg.innerHTML = '';
+        elWinPopup.classList.remove('show');
+        document.querySelectorAll('.symbol-cell.win-highlight').forEach(el => el.classList.remove('win-highlight'));
+      }
+
+      function spin() {
+        if (isSpinning) return;
+        audio.init();
+
+        const bet = BET_OPTIONS[betIndex];
+        if (balance < bet) {
+          autoSpin = false;
+          elAutoBtn.classList.remove('active-toggle');
+          elStatus.textContent = 'Ανεπαρκές υπόλοιπο! Κάντε επαναφορά από τις Ρυθμίσεις.';
+          return;
+        }
+
+        isSpinning = true;
+        clearWinEffects();
+        balance -= bet;
+        jackpot += bet * 0.05; // Progressive jackpot increment
+        updateHUD();
+        elSpinBtn.disabled = true;
+        elStatus.textContent = 'Περιστροφή...';
+
+        const cellHeight = reelStrips[0].parentElement.clientHeight / 3;
+        const newGrid = [];
+        const stopPromises = [];
+
+        const spinDurationBase = turboMode ? 420 : 950;
+        const stagger = turboMode ? 100 : 240;
+
+        for (let c = 0; c < 5; c++) {
+          const finalCol = [getRandomSymbol(), getRandomSymbol(), getRandomSymbol()];
+          newGrid.push(finalCol);
+
+          const stripCount = turboMode ? 10 : 18 + c * 3;
+          const filler = [];
+          for (let i = 0; i < stripCount; i++) filler.push(getRandomSymbol());
+          const allSymbols = [...finalCol, ...filler, ...currentGrid[c]];
+
+          const stripEl = reelStrips[c];
+          stripEl.style.transition = 'none';
+          stripEl.innerHTML = allSymbols.map(s => `<div class="symbol-cell" style="height:${cellHeight}px"><div class="symbol-art">${s.svg}</div></div>`).join('');
+
+          const startOffset = -(allSymbols.length - 3) * cellHeight;
+          stripEl.style.transform = `translateY(${startOffset}px)`;
+
+          // Force reflow
+          stripEl.getBoundingClientRect();
+
+          const duration = spinDurationBase + c * stagger;
+          const p = new Promise(resolve => {
+            setTimeout(() => {
+              stripEl.style.transition = `transform ${duration}ms cubic-bezier(0.15, 0.85, 0.25, 1.04)`;
+              stripEl.style.transform = 'translateY(0px)';
+
+              const tickInterval = setInterval(() => audio.spinTick(), turboMode ? 110 : 85);
+              setTimeout(() => {
+                clearInterval(tickInterval);
+                audio.reelStop(c);
+                // Keep only visible 3 symbols for clean DOM
+                stripEl.style.transition = 'none';
+                stripEl.innerHTML = finalCol.map(s => `<div class="symbol-cell" style="height:${cellHeight}px"><div class="symbol-art">${s.svg}</div></div>`).join('');
+                resolve();
+              }, duration);
+            }, 20);
+          });
+          stopPromises.push(p);
+        }
+
+        Promise.all(stopPromises).then(() => {
+          currentGrid = newGrid;
+          evaluateWins(bet);
+          isSpinning = false;
+          elSpinBtn.disabled = false;
+
+          if (autoSpin) {
+            setTimeout(() => {
+              if (autoSpin && !isSpinning) spin();
+            }, turboMode ? 350 : 900);
+          }
+        });
+      }
+
+      // ============================================================
+      // 6. PAYLINE EVALUATION & WIN EFFECTS
+      // ============================================================
+      function evaluateWins(bet) {
+        let totalWin = 0;
+        let jackpotTriggered = false;
+        const winningLines = [];
+        const winningCells = new Set();
+
+        PAYLINES.forEach((line, lineIdx) => {
+          const syms = line.map((row, col) => currentGrid[col][row]);
+          let target = syms.find(s => s.id !== 'wild') || syms[0];
+          let matchCount = 0;
+
+          for (let c = 0; c < 5; c++) {
+            if (syms[c].id === target.id || syms[c].id === 'wild') {
+              matchCount++;
+            } else {
+              break;
+            }
+          }
+
+          if (matchCount >= 3) {
+            const isWildJackpot = target.id === 'wild' && matchCount === 5;
+            if (isWildJackpot) {
+              jackpotTriggered = true;
+              totalWin += jackpot;
+            } else {
+              const mult = target.payouts[matchCount] || 0;
+              totalWin += bet * mult;
+            }
+            winningLines.push({ lineIdx, matchCount, line });
+            for (let c = 0; c < matchCount; c++) {
+              winningCells.add(`${c}-${line[c]}`);
+            }
+          }
+        });
+
+        // Highlight winning cells
+        winningCells.forEach(key => {
+          const [c, r] = key.split('-').map(Number);
+          const cell = reelStrips[c].children[r];
+          if (cell) cell.classList.add('win-highlight');
+        });
+
+        // Draw SVG paylines
+        if (winningLines.length > 0) {
+          const svgLines = winningLines.slice(0, 6).map(({ lineIdx, line }) => {
+            const color = LINE_COLORS[lineIdx % LINE_COLORS.length];
+            const pts = line.map((r, c) => `${c * 200 + 100},${r * 200 + 100}`).join(' ');
+            return `<polyline points="${pts}" fill="none" stroke="${color}" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" opacity="0.9" style="filter: drop-shadow(0 0 8px ${color});" />`;
+          }).join('');
+          elPaylinesSvg.innerHTML = svgLines;
+        }
+
+        // Update balance, popup, sound & history
+        if (totalWin > 0) {
+          balance += totalWin;
+          elLastWin.textContent = fmtMoney(totalWin);
+          if (jackpotTriggered) {
+            elWinPopupLabel.textContent = '★ JACKPOT! ★';
+            elWinPopupAmount.textContent = `+${fmtMoney(totalWin)}`;
+            audio.jackpotWin();
+            burstCoins(140);
+            jackpot = 25000.00;
+            elStatus.textContent = `ΑΠΙΣΤΕΥΤΟ! Κερδίσατε το JACKPOT: ${fmtMoney(totalWin)}!`;
+          } else if (totalWin >= bet * 10) {
+            elWinPopupLabel.textContent = 'ΜΕΓΑΛΗ ΝΙΚΗ!';
+            elWinPopupAmount.textContent = `+${fmtMoney(totalWin)}`;
+            audio.bigWin();
+            burstCoins(65);
+            elStatus.textContent = `Μεγάλη νίκη! +${fmtMoney(totalWin)} (${winningLines.length} γραμμές)`;
+          } else {
+            elWinPopupLabel.textContent = 'ΝΙΚΗ!';
+            elWinPopupAmount.textContent = `+${fmtMoney(totalWin)}`;
+            audio.smallWin();
+            elStatus.textContent = `Κερδίσατε +${fmtMoney(totalWin)} (${winningLines.length} γραμμές)`;
+          }
+          elWinPopup.classList.add('show');
+        } else {
+          elLastWin.textContent = '0.00';
+          elStatus.textContent = 'Καλή τύχη στην επόμενη περιστροφή!';
+        }
+
+        // Log History
+        const now = new Date();
+        spinHistory.unshift({
+          time: now.toLocaleTimeString('el-GR', { hour: '2-digit', minute: '2-digit', second: '2-digit' }),
+          bet: bet,
+          win: totalWin,
+          note: jackpotTriggered ? 'JACKPOT!' : (winningLines.length ? `${winningLines.length} γραμμές` : '-')
+        });
+        if (spinHistory.length > 40) spinHistory.pop();
+        renderHistory();
+        updateHUD();
+      }
+
+      function renderHistory() {
+        const tbody = document.getElementById('history-tbody');
+        if (!spinHistory.length) {
+          tbody.innerHTML = '<tr><td colspan="4" class="py-6 text-center text-slate-400">Δεν υπάρχουν ακόμη περιστροφές.</td></tr>';
+          return;
+        }
+        tbody.innerHTML = spinHistory.map(h => `
+          <tr class="hover:bg-slate-800/50">
+            <td class="py-2 px-2 text-slate-300">${h.time}</td>
+            <td class="py-2 px-2 text-amber-200 font-semibold">${fmtMoney(h.bet)}</td>
+            <td class="py-2 px-2 font-bold ${h.win > 0 ? 'text-emerald-400' : 'text-slate-500'}">${h.win > 0 ? '+' + fmtMoney(h.win) : '0.00'}</td>
+            <td class="py-2 px-2 text-xs text-cyan-300">${h.note}</td>
+          </tr>
+        `).join('');
+      }
+
+      // ============================================================
+      // 7. AMBIENT BOKEH & COIN BURST FX CANVASES
+      // ============================================================
+      const bokehCanvas = document.getElementById('bokeh-canvas');
+      const bCtx = bokehCanvas.getContext('2d');
+      let bokehParticles = [];
+
+      function resizeCanvases() {
+        bokehCanvas.width = fxCanvas.width = window.innerWidth;
+        bokehCanvas.height = fxCanvas.height = window.innerHeight;
+      }
+
+      const fxCanvas = document.getElementById('fx-canvas');
+      const fxCtx = fxCanvas.getContext('2d');
+      let fxParticles = [];
+
+      function initBokeh() {
+        bokehParticles = [];
+        for (let i = 0; i < 42; i++) {
+          const isGold = Math.random() > 0.42;
+          bokehParticles.push({
+            x: Math.random() * window.innerWidth,
+            y: Math.random() * window.innerHeight,
+            r: Math.random() * 14 + 3,
+            vx: (Math.random() - 0.5) * 0.28,
+            vy: (Math.random() - 0.5) * 0.28,
+            alpha: Math.random() * 0.45 + 0.12,
+            color: isGold ? '251, 191, 36' : '56, 189, 248'
+          });
+        }
+      }
+
+      function burstCoins(count = 50) {
+        for (let i = 0; i < count; i++) {
+          fxParticles.push({
+            x: window.innerWidth / 2,
+            y: window.innerHeight / 2,
+            vx: (Math.random() - 0.5) * 14,
+            vy: (Math.random() - 0.9) * 13 - 2,
+            r: Math.random() * 7 + 4,
+            color: Math.random() > 0.3 ? '#fde047' : '#38bdf8',
+            life: 1,
+            decay: 0.012 + Math.random() * 0.01
+          });
+        }
+      }
+
+      function animateFX() {
+        // Bokeh
+        bCtx.clearRect(0, 0, bokehCanvas.width, bokehCanvas.height);
+        for (const p of bokehParticles) {
+          p.x += p.vx;
+          p.y += p.vy;
+          if (p.x < -30) p.x = bokehCanvas.width + 30;
+          if (p.x > bokehCanvas.width + 30) p.x = -30;
+          if (p.y < -30) p.y = bokehCanvas.height + 30;
+          if (p.y > bokehCanvas.height + 30) p.y = -30;
+
+          const grad = bCtx.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.r);
+          grad.addColorStop(0, `rgba(${p.color}, ${p.alpha})`);
+          grad.addColorStop(1, `rgba(${p.color}, 0)`);
+          bCtx.fillStyle = grad;
+          bCtx.beginPath();
+          bCtx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+          bCtx.fill();
+        }
+
+        // Burst coins
+        fxCtx.clearRect(0, 0, fxCanvas.width, fxCanvas.height);
+        for (let i = fxParticles.length - 1; i >= 0; i--) {
+          const p = fxParticles[i];
+          p.x += p.vx;
+          p.y += p.vy;
+          p.vy += 0.32; // gravity
+          p.life -= p.decay;
+          if (p.life <= 0) {
+            fxParticles.splice(i, 1);
+            continue;
+          }
+          fxCtx.globalAlpha = p.life;
+          fxCtx.fillStyle = p.color;
+          fxCtx.beginPath();
+          fxCtx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+          fxCtx.fill();
+        }
+        fxCtx.globalAlpha = 1;
+        requestAnimationFrame(animateFX);
+      }
+
+      // ============================================================
+      // 8. EVENT LISTENERS
+      // ============================================================
+      elSpinBtn.addEventListener('click', spin);
+
+      document.getElementById('btn-bet').addEventListener('click', () => {
+        audio.init();
+        audio.buttonClick();
+        if (isSpinning) return;
+        betIndex = (betIndex + 1) % BET_OPTIONS.length;
+        updateHUD();
+      });
+
+      elAutoBtn.addEventListener('click', () => {
+        audio.init();
+        audio.buttonClick();
+        autoSpin = !autoSpin;
+        elAutoBtn.classList.toggle('active-toggle', autoSpin);
+        if (autoSpin && !isSpinning) spin();
+      });
+
+      elTurboBtn.addEventListener('click', () => {
+        audio.init();
+        audio.buttonClick();
+        turboMode = !turboMode;
+        elTurboBtn.classList.toggle('active-toggle', turboMode);
+      });
+
+      // Modals
+      const openModal = (id) => document.getElementById(id).classList.add('open');
+      const closeModal = (id) => document.getElementById(id).classList.remove('open');
+
+      document.getElementById('btn-history').addEventListener('click', () => {
+        audio.init(); audio.buttonClick(); openModal('modal-history');
+      });
+      document.getElementById('btn-settings').addEventListener('click', () => {
+        audio.init(); audio.buttonClick(); openModal('modal-settings');
+      });
+      document.querySelectorAll('[data-close]').forEach(btn => {
+        btn.addEventListener('click', () => closeModal(btn.dataset.close));
+      });
+      document.querySelectorAll('.modal-backdrop').forEach(bd => {
+        bd.addEventListener('click', (e) => { if (e.target === bd) bd.classList.remove('open'); });
+      });
+
+      document.getElementById('btn-clear-history').addEventListener('click', () => {
+        spinHistory = [];
+        renderHistory();
+      });
+
+      const soundBtn = document.getElementById('btn-toggle-sound');
+      soundBtn.addEventListener('click', () => {
+        audio.init();
+        audio.enabled = !audio.enabled;
+        soundBtn.textContent = audio.enabled ? 'ΕΝΕΡΓΟΣ' : 'ΣΙΓΑΣΗ';
+        soundBtn.className = audio.enabled
+          ? 'px-4 py-2 rounded-full font-bold text-sm bg-emerald-500 text-slate-950 transition'
+          : 'px-4 py-2 rounded-full font-bold text-sm bg-slate-600 text-slate-100 transition';
+      });
+
+      document.getElementById('btn-reset-credits').addEventListener('click', () => {
+        balance = 1325.00;
+        updateHUD();
+        elStatus.textContent = 'Το υπόλοιπο επαναφέρθηκε στα 1,325.00!';
+        closeModal('modal-settings');
+      });
+
+      // Spacebar to spin
+      window.addEventListener('keydown', (e) => {
+        if (e.code === 'Space' && !document.querySelector('.modal-backdrop.open')) {
+          e.preventDefault();
+          spin();
+        }
+      });
+
+      window.addEventListener('resize', () => {
+        resizeCanvases();
+        if (!isSpinning) initReels();
+      });
+
+      // Boot
+      window.onload = () => {
+        resizeCanvases();
+        initBokeh();
+        initReels();
+        buildPaytable();
+        updateHUD();
+        animateFX();
+      };
+    })();
+  </script>
+</body>
+</html>
